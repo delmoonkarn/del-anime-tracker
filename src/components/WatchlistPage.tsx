@@ -195,7 +195,7 @@ export function WatchlistPage({
   const description =
     tab === 'watching'
       ? "Every show you're watching, across all seasons, by the day its next episode airs."
-      : 'Shows you plan to watch, across all seasons, by the day their next episode airs.';
+      : 'Shows you plan to watch, across all seasons. What airs soonest comes first.';
 
   if (items.length === 0) {
     return (
@@ -228,6 +228,11 @@ export function WatchlistPage({
   }
 
   const noDateCount = countFor(null);
+  // The Plan tab is one list, no day blocks: what airs soonest first, then
+  // the rest by title.
+  const planRows = [...rows].sort(
+    (a, b) => (a.next?.airingAt ?? Infinity) - (b.next?.airingAt ?? Infinity) || a.item.title.localeCompare(b.item.title),
+  );
   const renderEntry = (r: Row) => (
     <WatchingEntry
       row={r}
@@ -269,6 +274,22 @@ export function WatchlistPage({
       </PageHeader>
 
       <div className="flex flex-col gap-6">
+        {tab === 'plan' ? (
+          viewMode === 'card' ? (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              {planRows.map((r) => (
+                <div key={r.item.anilistId}>{renderEntry(r)}</div>
+              ))}
+            </div>
+          ) : (
+            <ul className={`flex flex-col ${phone ? 'gap-2' : 'gap-3'}`}>
+              {planRows.map((r) => (
+                <li key={r.item.anilistId}>{renderEntry(r)}</li>
+              ))}
+            </ul>
+          )
+        ) : (
+        <>
         {/* Sticks under the navbar so the filter stays reachable while scrolling. */}
         <div
           className="sticky top-14 z-10 -mx-4 -my-2 flex items-center gap-1.5 overflow-x-auto bg-zinc-950/90 px-4 py-2 backdrop-blur-md [scrollbar-width:none] sm:flex-wrap [&>*]:shrink-0"
@@ -395,6 +416,8 @@ export function WatchlistPage({
             </section>
           );
         })
+        )}
+        </>
         )}
       </div>
     </div>
