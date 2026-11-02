@@ -1,15 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
-import { DatabaseBackup, KeyRound, LogOut, Settings, UserRound } from 'lucide-react';
+import { DatabaseBackup, KeyRound, LogOut, Settings, SlidersHorizontal, UserRound } from 'lucide-react';
 import { authCall, useAuth } from '@/lib/auth';
 import { AppLink } from '@/lib/nav';
-import { pathFor } from '@/lib/routes';
+import { pathFor, settingsView } from '@/lib/routes';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import type { SettingsTab } from '@/lib/types';
 import { BTN_ICON, EYEBROW, MENU, MENU_ITEM } from '@/lib/ui';
 
 /**
- * Header button for the signed-in account: the Account and Backup tabs of
- * Settings, and sign out. With sign-in off, as on the local app, it's a gear
+ * Header button for the signed-in account: the Account, Backup and General
+ * tabs of Settings, and sign out. With sign-in off, as on the local app, it's a gear
  * that opens Backup.
  */
 export function AccountMenu({ onOpenSettings }: { onOpenSettings: (tab: SettingsTab) => void }) {
@@ -55,11 +55,12 @@ export function AccountMenu({ onOpenSettings }: { onOpenSettings: (tab: Settings
             [
               { tab: 'account', label: 'Account', Icon: KeyRound },
               { tab: 'backup', label: 'Backup', Icon: DatabaseBackup },
+              { tab: 'general', label: 'General', Icon: SlidersHorizontal },
             ] as const
           ).map(({ tab, label, Icon }) => (
             <AppLink
               key={tab}
-              href={pathFor(tab === 'account' ? 'settings-account' : 'settings-backup')}
+              href={pathFor(settingsView(tab))}
               className={`${MENU_ITEM} text-sm text-zinc-200`}
               onNavigate={() => {
                 setOpen(false);

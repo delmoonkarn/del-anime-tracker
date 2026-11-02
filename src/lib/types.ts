@@ -190,10 +190,11 @@ export type AppView =
   | 'collection-favorites'
   | 'collection-interested'
   | 'settings-account'
-  | 'settings-backup';
+  | 'settings-backup'
+  | 'settings-general';
 
-/** The Settings page's tabs. The PC version (no sign-in) only has Backup. */
-export type SettingsTab = 'account' | 'backup';
+/** The Settings page's tabs. The PC version (no sign-in) has no Account tab. */
+export type SettingsTab = 'account' | 'backup' | 'general';
 
 /** H favorites live in their own DB table — separate from CollectionEntry. */
 /** An H favorite: tracked like a Collection show (status, episodes, your

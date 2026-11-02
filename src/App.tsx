@@ -13,7 +13,7 @@ import { WatchlistPage, type WatchItem } from '@/components/WatchlistPage';
 import { SettingsPage } from '@/components/SettingsPage';
 import { AnimeDetailPage } from '@/components/AnimeDetailPage';
 import { AppLink, NavProvider, entryLink } from '@/lib/nav';
-import { detailPath, parsePath, pathFor, seasonSlug } from '@/lib/routes';
+import { detailPath, parsePath, pathFor, seasonSlug, settingsView } from '@/lib/routes';
 import { brandFor, buildBrandIndex, toAnilistLinks } from '@/lib/streamLinks';
 import { useConfirm } from '@/components/ConfirmDialog';
 import type {
@@ -695,7 +695,7 @@ export function App() {
     navigate(next, null);
   };
 
-  const openSettings = (tab: SettingsTab) => goTo(tab === 'account' ? 'settings-account' : 'settings-backup');
+  const openSettings = (tab: SettingsTab) => goTo(settingsView(tab));
 
   /** Opens a season's schedule as its own history entry, so Back returns to the last one. */
   const handleSelectSeason = (id: string) => {
@@ -1529,8 +1529,8 @@ export function App() {
       )}
 
       <div className={detailId !== null ? 'hidden' : undefined}>
-      {view === 'settings-account' || view === 'settings-backup' ? (
-        <SettingsPage tab={view === 'settings-account' ? 'account' : 'backup'} onTab={openSettings} />
+      {view.startsWith('settings-') ? (
+        <SettingsPage tab={view.slice('settings-'.length) as SettingsTab} onTab={openSettings} />
       ) : view === 'watchlist' || view === 'watchlist-plan' ? (
         <WatchlistPage
           tab={view === 'watchlist' ? 'watching' : 'plan'}
@@ -1582,7 +1582,7 @@ export function App() {
           <h1 className="mb-1 text-lg font-semibold">Enter H section</h1>
           <p className="mb-5 text-sm text-zinc-400">This section contains adult content (18+). Continue?</p>
           <div className="flex justify-center gap-2">
-            <AppLink href="/" onNavigate={handleJumpHome} className={BTN}>
+            <AppLink href={pathFor('schedule')} onNavigate={handleJumpHome} className={BTN}>
               Back to schedule
             </AppLink>
             <button type="button" className={BTN_PRIMARY} onClick={() => setHAllowed(true)}>

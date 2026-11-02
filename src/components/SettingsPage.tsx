@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { DatabaseBackup, Download, KeyRound, Loader2, LogOut, Mail, Upload } from 'lucide-react';
+import { DatabaseBackup, Download, KeyRound, Loader2, LogOut, Mail, SlidersHorizontal, Upload } from 'lucide-react';
 import { apiCall, authCall, useAuth } from '@/lib/auth';
 import { resumeSaving, stopSaving } from '@/lib/storage';
-import type { SettingsTab } from '@/lib/types';
+import type { AppView, SettingsTab } from '@/lib/types';
 import { AppLink } from '@/lib/nav';
-import { pathFor } from '@/lib/routes';
+import { getStartPage, pathFor, setStartPage, settingsView, START_PAGES } from '@/lib/routes';
 import { BTN, BTN_PRIMARY, EYEBROW, FIELD, SURFACE } from '@/lib/ui';
 import { useConfirm } from './ConfirmDialog';
 import { PageHeader } from './PageHeader';
@@ -68,46 +68,78 @@ function when(at: number): string {
 const TABS = [
   { key: 'account', label: 'Account', Icon: KeyRound },
   { key: 'backup', label: 'Backup', Icon: DatabaseBackup },
+  { key: 'general', label: 'General', Icon: SlidersHorizontal },
 ] as const;
 
-/** Account and backup settings, a tab each: everything that used to need the terminal. */
+/** Account, backup and general settings, a tab each: everything that used to need the terminal. */
 export function SettingsPage({ tab, onTab }: { tab: SettingsTab; onTab: (tab: SettingsTab) => void }) {
   const auth = useAuth();
   const account = auth?.info.account;
-  // Without sign-in (the PC version) there's no account, so no tabs either.
-  const shown = account ? tab : 'backup';
+  // Without sign-in (the PC version) there's no account, so no Account tab.
+  const tabs = TABS.filter((t) => t.key !== 'account' || account);
+  const shown = tabs.some((t) => t.key === tab) ? tab : 'backup';
   return (
     <div className="mx-auto max-w-3xl px-4 py-4 sm:py-8">
       <PageHeader
         title="Settings"
-        description={account ? 'Your account, and how your data gets backed up.' : 'How your data gets backed up.'}
+        description={account ? 'Your account, backups and how the tracker opens.' : 'Backups and how the tracker opens.'}
       >
-        {account && (
-          <div role="tablist" className="flex gap-1 border-b border-zinc-800">
-            {TABS.map(({ key, label, Icon }) => (
-              <AppLink
-                key={key}
-                href={pathFor(key === 'account' ? 'settings-account' : 'settings-backup')}
-                role="tab"
-                aria-selected={shown === key}
-                onNavigate={() => onTab(key)}
-                className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
-                  shown === key ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-zinc-400 hover:text-zinc-100'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </AppLink>
-            ))}
-          </div>
-        )}
+        <div role="tablist" className="flex gap-1 border-b border-zinc-800">
+          {tabs.map(({ key, label, Icon }) => (
+            <AppLink
+              key={key}
+              href={pathFor(settingsView(key))}
+              role="tab"
+              aria-selected={shown === key}
+              onNavigate={() => onTab(key)}
+              className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+                shown === key ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-zinc-400 hover:text-zinc-100'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </AppLink>
+          ))}
+        </div>
       </PageHeader>
       {shown === 'account' && account ? (
         <AccountSection username={account.username} />
+      ) : shown === 'general' ? (
+        <GeneralSection />
       ) : (
         <BackupSection signedIn={!!account} />
       )}
     </div>
+  );
+}
+
+// ---- General ---------------------------------------------------------------
+
+function GeneralSection() {
+  const [start, setStart] = useState<AppView>(getStartPage);
+  return (
+    <Section title="General" icon={<SlidersHorizontal className="h-4 w-4 text-zinc-400" />}>
+      <Field
+        label="Start page"
+        hint="What opens when you go to the tracker's main address. Saved on this device, so your phone and PC can each have their own."
+      >
+        <select
+          className={`${FIELD} h-10 w-full sm:w-72`}
+          value={start}
+          onChange={(e) => {
+            const view = e.target.value as AppView;
+            setStartPage(view);
+            setStart(view);
+          }}
+        >
+          {START_PAGES.map((p) => (
+            <option key={p.view} value={p.view}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </Section>
   );
 }
 

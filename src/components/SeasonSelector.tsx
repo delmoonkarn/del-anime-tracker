@@ -158,7 +158,7 @@ export function SeasonSelector({
           {mobileOpen && (
             <ul className={`absolute left-0 mt-2 flex w-52 flex-col gap-0.5 ${MENU} p-1.5`}>
               {[
-                { label: 'Schedule', href: '/', active: isScheduleActive, go: onJumpHome },
+                { label: 'Schedule', href: pathFor('schedule'), active: isScheduleActive, go: onJumpHome },
                 { label: 'Explore', href: pathFor('discover-season'), active: activeDiscoverVariant === 'season', go: () => onDiscover('season') },
                 { label: 'Watchlist', href: pathFor('watchlist'), active: isWatchlistActive, go: onWatchlist },
                 { label: 'Collection', href: pathFor('collection-favorites'), active: activeDiscoverVariant === 'collection', go: () => onDiscover('collection') },
@@ -184,7 +184,7 @@ export function SeasonSelector({
         </div>
 
         <AppLink
-          href="/"
+          href={pathFor('schedule')}
           onNavigate={onJumpHome}
           className="flex items-center gap-2 shrink-0 group"
           title="Go to current season's schedule"
@@ -205,7 +205,7 @@ export function SeasonSelector({
           <div ref={wrapperRef} className="relative min-w-0">
             <div className={`flex min-w-0 items-stretch overflow-hidden ${navTone(isScheduleActive)}`}>
               <AppLink
-                href="/"
+                href={pathFor('schedule')}
                 onNavigate={onJumpHome}
                 className="flex min-w-0 items-center gap-1.5 py-1.5 pl-3 pr-1.5"
                 title="Go to current season's schedule"
