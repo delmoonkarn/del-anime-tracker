@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Clock, Compass, Heart, Loader2, MoreVertical, Pencil, Tv } from 'lucide-react';
+import { Bookmark, Check, Clock, Compass, Eye, Heart, Loader2, MoreVertical, Pencil, Tv } from 'lucide-react';
 import type { AnilistMedia, DiscoverItem, ScheduleProgress, WatchStatus } from '@/lib/types';
-import { ShowLink, useRememberAnilistLinks, useWatchLinks } from '@/lib/nav';
+import { AppLink, ShowLink, useRememberAnilistLinks, useWatchLinks } from '@/lib/nav';
+import { pathFor } from '@/lib/routes';
 import { toAnilistLinks } from '@/lib/streamLinks';
 import { AIRING_STATUS_LABEL, BTN_ICON, BTN_PRIMARY, MENU, SURFACE, pillClass } from '@/lib/ui';
 import { formatNextAiring, nextProgressOnDec, nextProgressOnInc, nextProgressOnSetStatus } from '@/lib/utils';
@@ -14,7 +15,10 @@ import { ServiceLinks } from './ServiceLogo';
 import { ROW_POSTER, ShowRow } from './ShowRow';
 import { ViewModeToggle, usePersistedViewMode, type ViewMode } from './ViewModeToggle';
 
-/** A show marked Watching, from any schedule season or the collection. */
+/** The Watchlist's tabs: shows marked Watching, or Plan to Watch. */
+export type WatchlistTab = 'watching' | 'plan';
+
+/** A show on the Watchlist, from any schedule season or the collection. */
 export interface WatchItem {
   anilistId: number;
   title: string;
@@ -27,7 +31,11 @@ export interface WatchItem {
 }
 
 interface Props {
+  tab: WatchlistTab;
+  /** The open tab's shows. */
   items: WatchItem[];
+  counts: Record<WatchlistTab, number>;
+  onTab: (tab: WatchlistTab) => void;
   progressOf: (anilistId: number) => ScheduleProgress | undefined;
   onUpdateProgress: (anilistId: number, next: ScheduleProgress) => void;
   isFavorited: (anilistId: number) => boolean;
@@ -84,8 +92,16 @@ function buildRow(item: WatchItem, media: AnilistMedia | undefined, nowSec: numb
   };
 }
 
+const TABS = [
+  { key: 'watching', label: 'Watching', Icon: Eye },
+  { key: 'plan', label: 'Plan to watch', Icon: Bookmark },
+] as const;
+
 export function WatchlistPage({
+  tab,
   items,
+  counts,
+  onTab,
   progressOf,
   onUpdateProgress,
   isFavorited,
@@ -153,16 +169,55 @@ export function WatchlistPage({
     { day: null, items: rows.filter((r) => r.day === null) },
   ].filter((g) => (dayFilter === 'all' ? g.items.length > 0 || g.day === today : g.day === dayFilter));
 
+  const tabs = (
+    <div role="tablist" className="flex gap-1 border-b border-zinc-800">
+      {TABS.map(({ key, label, Icon }) => (
+        <AppLink
+          key={key}
+          href={pathFor(key === 'watching' ? 'watchlist' : 'watchlist-plan')}
+          role="tab"
+          aria-selected={tab === key}
+          onNavigate={() => onTab(key)}
+          className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+            tab === key ? 'border-indigo-500 text-indigo-300' : 'border-transparent text-zinc-400 hover:text-zinc-100'
+          }`}
+        >
+          <Icon className="h-4 w-4" />
+          {label}
+          <span className="rounded-full bg-zinc-800 px-1.5 text-[0.6875rem] font-semibold tabular-nums text-zinc-300">
+            {counts[key]}
+          </span>
+        </AppLink>
+      ))}
+    </div>
+  );
+  const youWatch = tab === 'watching' ? 'you watch' : 'you plan to watch';
+  const description =
+    tab === 'watching'
+      ? "Every show you're watching, across all seasons, by the day its next episode airs."
+      : 'Shows you plan to watch, across all seasons, by the day their next episode airs.';
+
   if (items.length === 0) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-4 sm:py-8">
-        <PageHeader title="Watchlist" description="Every show you're watching, across all seasons." />
+        <PageHeader title="Watchlist" description={description}>
+          {tabs}
+        </PageHeader>
         <div className="my-6 flex flex-col items-center gap-2 rounded-xl border border-dashed border-zinc-800 px-6 py-14 text-center">
           <span className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-zinc-800 text-zinc-500">
             <Tv className="h-6 w-6" />
           </span>
-          <h3 className="font-semibold">You're not watching anything</h3>
-          <p className="text-sm text-zinc-400">Set a show's status to “Watching” to see how far behind you are.</p>
+          {tab === 'watching' ? (
+            <>
+              <h3 className="font-semibold">You're not watching anything</h3>
+              <p className="text-sm text-zinc-400">Set a show's status to “Watching” to see how far behind you are.</p>
+            </>
+          ) : (
+            <>
+              <h3 className="font-semibold">Nothing planned yet</h3>
+              <p className="text-sm text-zinc-400">Set a show's status to “Plan to Watch” to keep it here.</p>
+            </>
+          )}
           <button type="button" className={`${BTN_PRIMARY} mt-3`} onClick={onExplore}>
             <Compass className="h-4 w-4" />
             Browse this season
@@ -197,8 +252,7 @@ export function WatchlistPage({
     <div className="max-w-7xl mx-auto px-4 py-4 sm:py-8">
       <PageHeader
         title="Watchlist"
-        count={items.length}
-        description="Every show you're watching, across all seasons, by the day its next episode airs."
+        description={description}
         actions={
           <>
             {loading && (
@@ -210,7 +264,9 @@ export function WatchlistPage({
             {!phone && <ViewModeToggle value={viewMode} onChange={setViewMode} />}
           </>
         }
-      />
+      >
+        {tabs}
+      </PageHeader>
 
       <div className="flex flex-col gap-6">
         {/* Sticks under the navbar so the filter stays reachable while scrolling. */}
@@ -250,7 +306,7 @@ export function WatchlistPage({
             {dayFilter === null
               ? 'Every show has a next episode date.'
               : dayFilter !== 'all'
-                ? `Nothing you watch airs on ${WEEKDAY_LABEL[dayFilter]}.`
+                ? `Nothing ${youWatch} airs on ${WEEKDAY_LABEL[dayFilter]}.`
                 : 'Nothing to show.'}
           </p>
         ) : viewMode === 'card' ? (
@@ -324,10 +380,10 @@ export function WatchlistPage({
               {g.items.length === 0 ? (
                 <p className="text-sm text-zinc-400">
                   {isToday
-                    ? 'Nothing you watch airs today.'
+                    ? `Nothing ${youWatch} airs today.`
                     : g.day === null
                       ? 'Every show has a next episode date.'
-                      : `Nothing you watch airs on ${WEEKDAY_LABEL[g.day]}.`}
+                      : `Nothing ${youWatch} airs on ${WEEKDAY_LABEL[g.day]}.`}
                 </p>
               ) : (
                 <ul className={`flex flex-col ${phone ? 'gap-2' : 'gap-3'}`}>
@@ -370,7 +426,8 @@ function WatchingEntry({
   const links = useWatchLinks(item.anilistId);
   const watched = progress?.episodesWatched ?? 0;
   const status = progress?.watchStatus;
-  const behind = aired != null ? aired - watched : null;
+  // Only a show you're watching can be behind.
+  const behind = aired != null && status === 'WATCHING' ? aired - watched : null;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);

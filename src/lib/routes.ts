@@ -5,7 +5,8 @@
 //
 //   /                          the current season's schedule
 //   /schedule/winter-2026      another season's schedule
-//   /watchlist                 /explore                 /collection
+//   /watchlist                 /watchlist/plan          /explore
+//   /collection
 //   /collection/interested     /h                       /h/favorites
 //   /settings/account          /settings/backup
 //   /anime/12345               a show's page (AniList id)
@@ -14,6 +15,7 @@ import type { AppView } from './types';
 
 const VIEW_PATHS: Record<Exclude<AppView, 'schedule'>, string> = {
   watchlist: '/watchlist',
+  'watchlist-plan': '/watchlist/plan',
   'discover-season': '/explore',
   'discover-h': '/h',
   'h-favorites': '/h/favorites',

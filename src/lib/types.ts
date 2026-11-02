@@ -183,6 +183,7 @@ export type DiscoverVariant = 'season' | 'h' | 'collection';
 export type AppView =
   | 'schedule'
   | 'watchlist'
+  | 'watchlist-plan'
   | 'discover-season'
   | 'discover-h'
   | 'h-favorites'

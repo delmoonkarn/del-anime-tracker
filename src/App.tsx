@@ -33,6 +33,7 @@ import type {
   ScheduleProgress,
   Season,
   SettingsTab,
+  WatchStatus,
   StreamLink,
   StreamLinksMap,
 } from '@/lib/types';
@@ -1002,41 +1003,46 @@ export function App() {
       }),
     }));
 
-  // Watchlist: everything whose (synced) status is Watching, from any
-  // schedule season or the collection, one row per AniList id.
-  const watchItems: WatchItem[] = [];
-  const watchSeen = new Set<number>();
+  // Watchlist: shows marked Watching (or Plan to Watch, its other tab), from
+  // any schedule season or the collection, one row per AniList id.
   const allScheduleEntries = state.seasons
     .flatMap((s) => s.animes)
     .sort((a, b) => b.addedAt - a.addedAt);
-  for (const a of allScheduleEntries) {
-    if (a.anilistId <= 0 || watchSeen.has(a.anilistId)) continue;
-    if (scheduleProgress.get(a.anilistId)?.watchStatus !== 'WATCHING') continue;
-    watchSeen.add(a.anilistId);
-    watchItems.push({
-      anilistId: a.anilistId,
-      title: a.title,
-      titleEnglish: a.titleEnglish,
-      imageUrl: a.imageUrl,
-      totalEpisodes: a.totalEpisodes,
-      nextAiringEpisode: a.nextAiringEpisode,
-      nextAiringAt: a.nextAiringAt,
-    });
-  }
-  for (const c of collection) {
-    if (c.anilistId <= 0 || watchSeen.has(c.anilistId)) continue;
-    if (scheduleProgress.get(c.anilistId)?.watchStatus !== 'WATCHING') continue;
-    watchSeen.add(c.anilistId);
-    watchItems.push({
-      anilistId: c.anilistId,
-      title: c.title,
-      titleEnglish: c.titleEnglish,
-      imageUrl: c.imageUrl,
-      totalEpisodes: c.episodes,
-      nextAiringEpisode: c.nextAiringEpisode,
-      nextAiringAt: c.nextAiringAt,
-    });
-  }
+  const watchItemsWith = (status: WatchStatus): WatchItem[] => {
+    const items: WatchItem[] = [];
+    const seen = new Set<number>();
+    for (const a of allScheduleEntries) {
+      if (a.anilistId <= 0 || seen.has(a.anilistId)) continue;
+      if (scheduleProgress.get(a.anilistId)?.watchStatus !== status) continue;
+      seen.add(a.anilistId);
+      items.push({
+        anilistId: a.anilistId,
+        title: a.title,
+        titleEnglish: a.titleEnglish,
+        imageUrl: a.imageUrl,
+        totalEpisodes: a.totalEpisodes,
+        nextAiringEpisode: a.nextAiringEpisode,
+        nextAiringAt: a.nextAiringAt,
+      });
+    }
+    for (const c of collection) {
+      if (c.anilistId <= 0 || seen.has(c.anilistId)) continue;
+      if (scheduleProgress.get(c.anilistId)?.watchStatus !== status) continue;
+      seen.add(c.anilistId);
+      items.push({
+        anilistId: c.anilistId,
+        title: c.title,
+        titleEnglish: c.titleEnglish,
+        imageUrl: c.imageUrl,
+        totalEpisodes: c.episodes,
+        nextAiringEpisode: c.nextAiringEpisode,
+        nextAiringAt: c.nextAiringAt,
+      });
+    }
+    return items;
+  };
+  const watchingItems = watchItemsWith('WATCHING');
+  const planItems = watchItemsWith('PLAN');
 
   const addToCollection = (item: DiscoverItem, section: CollectionSection) => {
     setCollection((prev) => {
@@ -1498,7 +1504,7 @@ export function App() {
         activeDiscoverVariant={detailId !== null ? null : activeDiscoverVariant}
         isScheduleActive={detailId === null && view === 'schedule'}
         onWatchlist={() => goTo('watchlist')}
-        isWatchlistActive={detailId === null && view === 'watchlist'}
+        isWatchlistActive={detailId === null && (view === 'watchlist' || view === 'watchlist-plan')}
         onSettings={openSettings}
       />
 
@@ -1525,9 +1531,12 @@ export function App() {
       <div className={detailId !== null ? 'hidden' : undefined}>
       {view === 'settings-account' || view === 'settings-backup' ? (
         <SettingsPage tab={view === 'settings-account' ? 'account' : 'backup'} onTab={openSettings} />
-      ) : view === 'watchlist' ? (
+      ) : view === 'watchlist' || view === 'watchlist-plan' ? (
         <WatchlistPage
-          items={watchItems}
+          tab={view === 'watchlist' ? 'watching' : 'plan'}
+          items={view === 'watchlist' ? watchingItems : planItems}
+          counts={{ watching: watchingItems.length, plan: planItems.length }}
+          onTab={(t) => goTo(t === 'watching' ? 'watchlist' : 'watchlist-plan')}
           progressOf={(id) => scheduleProgress.get(id)}
           onUpdateProgress={handleUpdateProgressByAnilistId}
           isFavorited={isFavorited}
