@@ -5,7 +5,7 @@
 //   2. build dist/ + dist-server/ if missing (first run after install / source change)
 //   3. require dist-server/index.cjs into this process — one Hono process
 //      serving the prebuilt SPA + API on :3001. No child spawn, no Vite,
-//      no tsx, no npm wrapper.
+//      no tsx, no npm wrapper..
 //   4. open the user's default browser once the server logs "[api] listening"
 //
 // Inlining the server (rather than spawning a child `node`) sidesteps a pkg
